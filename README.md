@@ -70,3 +70,11 @@ app/
   templates/    public pages + templates/admin/
   static/       css, js, uploads/
 ```
+
+## About Me
+
+**Mohammed Soojath**
+Full Stack Developer
+
+- **Skills:** PHP, Python, Java, MySQL, AI coding
+- **Email:** mohammedsoojath@gmail.com
