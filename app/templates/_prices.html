@@ -1,0 +1,1 @@
+{% macro prices(item) %}{% for label, price in item.price_rows %}<span class="pp"><em>{{ label or 'Price' }}</em><b>{{ price|money }}</b></span>{% endfor %}{% endmacro %}

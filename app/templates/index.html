@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% from "_prices.html" import prices %}
+{% from "_offers.html" import offer_card with context %}
+{% from "_icons.html" import icon %}
+{% block preload %}<link rel="preload" as="image" href="{{ asset('img/site/hero-burger.webp') }}">{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-bg">
+    {% if site.hero_image %}<img src="{{ img_url(site.hero_image) }}" width="1920" height="1080" fetchpriority="high" decoding="async" alt="">{% endif %}
+    <span class="glow g1"></span><span class="glow g2"></span><span class="grain"></span>
+  </div>
+  <div class="hero-art" aria-hidden="true">
+    <span class="halo"></span>
+    <img class="ha fries" style="--i:1" data-depth="-14" src="{{ asset('img/site/fries-dip.webp') }}" width="420" height="385" alt="" decoding="async">
+    <img class="ha hero-b" style="--i:0" data-depth="22" src="{{ asset('img/site/hero-burger.webp') }}" width="600" height="475" alt="" fetchpriority="high" decoding="async">
+    <img class="ha juice" style="--i:2" data-depth="-30" src="{{ asset('img/site/hero-juice.webp') }}" width="340" height="364" alt="" decoding="async">
+    <img class="ha nuggets" style="--i:3" data-depth="34" src="{{ asset('img/site/hero-nuggets.webp') }}" width="360" height="360" alt="" decoding="async">
+    <div class="hero-badge">
+      <svg class="ring" viewBox="0 0 120 120"><defs><path id="badge-circle" d="M60,60 m-44,0 a44,44 0 1,1 88,0 a44,44 0 1,1 -88,0"/></defs>
+        <text><textPath href="#badge-circle" textLength="272" lengthAdjust="spacing">FRESH · HOT · MADE TO ORDER ·</textPath></text></svg>
+      {{ icon('flame') }}
+    </div>
+  </div>
+  <div class="wrap hero-in">
+    {% if todays_offers %}<a class="hero-chip anim" style="--i:0" href="{{ url_for('public.offers') }}"><i class="pulse"></i><b>Today</b> {{ todays_offers[0].title }}{% if todays_offers|length > 1 %} +{{ todays_offers|length - 1 }} more{% endif %} {{ icon('arrow') }}</a>{% endif %}
+    <p class="eyebrow anim" style="--i:0">NINTHAVUR · SINCE THE FIRST BITE</p>
+    <h1>{% for w in site.tagline.split() %}<span class="w" style="--i:{{ loop.index }}">{{ w }}</span> {% endfor %}</h1>
+    <p class="lead anim" style="--i:7">Burgers, shawarma, submarines, fried rice, noodles, fresh drinks and desserts. Freshly made, fairly priced, served fast.</p>
+    <div class="cta anim" style="--i:8">
+      <a class="btn btn-gold" href="{{ url_for('public.menu') }}">Explore the menu {{ icon('arrow') }}</a>
+      <a class="btn btn-line" href="{{ url_for('public.reserve') }}">Reserve a table</a>
+    </div>
+    <ul class="hero-meta anim" style="--i:9">
+      <li>{{ icon('clock') }} {{ site.hours }}</li>
+      <li>{{ icon('pin') }} {{ site.address }}</li>
+    </ul>
+  </div>
+  <a href="#after-hero" class="scroll-cue" aria-label="Scroll down"><span></span></a>
+</section>
+
+<div class="marquee" id="after-hero" aria-hidden="true">
+  <div class="marquee-track">
+    {% for n in range(2) %}<div>{% for c in categories %}<span>{{ c.name }}</span><i>✦</i>{% endfor %}</div>{% endfor %}
+  </div>
+</div>
+
+{% if todays_offers %}
+<section class="sec sec-light">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker">Limited time</span><h2>Today's special offers</h2><p>Hand-picked deals, live only today.</p></div>
+    <div class="offers">{% for o in todays_offers %}{{ offer_card(o, True) }}{% endfor %}</div>
+    <p class="center more reveal"><a class="link-arrow" href="{{ url_for('public.offers') }}">See the full offer calendar {{ icon('arrow') }}</a></p>
+  </div>
+</section>
+{% endif %}
+
+<section class="sec sec-dark stats">
+  <div class="wrap stat-grid">
+    <div class="reveal"><b data-count="{{ dishes }}">0</b><span>Dishes on the menu</span></div>
+    <div class="reveal" style="--d:.1s"><b data-count="{{ categories|length }}">0</b><span>Cuisine categories</span></div>
+    <div class="reveal" style="--d:.2s"><b data-count="{{ todays_offers|length }}">0</b><span>Offers live today</span></div>
+    <div class="reveal" style="--d:.3s"><b data-count="7" data-suffix=" days">0</b><span>Open every week</span></div>
+  </div>
+</section>
+
+<section class="sec sec-light">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker">The menu</span><h2>Something for every craving</h2></div>
+    <div class="bento">
+      {% for c in categories %}
+      <a class="bento-i reveal" style="--d:{{ (loop.index0 % 5) * 0.06 }}s" href="{{ url_for('public.menu') }}#cat-{{ c.id }}">
+        {% if c.cover %}<img class="be-img" src="{{ img_url(c.cover, True) }}" width="220" height="220" loading="lazy" decoding="async" alt="">{% else %}<span class="be">{{ c.icon }}</span>{% endif %}<b>{{ c.name }}</b><small>{{ c.items|selectattr('is_available')|list|length }} dishes</small>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+{% if featured %}
+<section class="sec sec-sand">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker">Signature</span><h2>Our best combos</h2><p>Loved by regulars. Order as a meal with fries &amp; a drink.</p></div>
+    <div class="dishes">
+      {% for i in featured %}
+      <article class="dish-card reveal" style="--d:{{ loop.index0 * 0.08 }}s">
+        <div class="dc-img {{ '' if i.image else 'ph' }}">
+          {% if i.image %}<img src="{{ img_url(i.image, True) }}" width="240" height="240" loading="lazy" decoding="async" alt="{{ i.name }}">{% else %}<span>{{ i.category.icon }}</span>{% endif %}
+          {% if i.id in offer_item_ids %}<em class="tag">Offer</em>{% endif %}
+        </div>
+        <div class="dc-b"><h3>{{ i.name }}</h3><div class="pps">{{ prices(i) }}</div>
+          {% if site.whatsapp %}<a class="dc-order" target="_blank" rel="noopener" href="https://wa.me/{{ digits(site.whatsapp) }}?text={{ ('Hi! I would like to order: ' ~ i.name)|urlencode }}">{{ icon('wa') }} Order now</a>{% endif %}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    <p class="center more reveal"><a class="btn btn-dark" href="{{ url_for('public.menu') }}">View full menu</a></p>
+  </div>
+</section>
+{% endif %}
+
+<section class="sec sec-light">
+  <div class="wrap">
+    <div class="sec-head reveal"><span class="kicker">Easy ordering</span><h2>Hot food in three steps</h2></div>
+    <ol class="steps">
+      <li class="reveal"><span class="st-n">01</span><span class="st-ic">{{ icon('tag') }}</span><b>Pick your favourites</b><p>Browse the menu and today's offers. Something for every craving and budget.</p></li>
+      <li class="reveal" style="--d:.12s"><span class="st-n">02</span><span class="st-ic">{{ icon('wa') }}</span><b>Message or call us</b><p>Tap “Order” on any dish to send it on WhatsApp{% if site.phone %}, or call {{ site.phone|first_phone }}{% endif %}.</p></li>
+      <li class="reveal" style="--d:.24s"><span class="st-n">03</span><span class="st-ic">{{ icon('heart') }}</span><b>Dine in or take away</b><p>We cook it fresh. Collect it hot or enjoy it at our tables with family and friends.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="sec sec-dark split">
+  <div class="wrap split-in">
+    <div class="reveal">
+      <span class="kicker">Why Eliant</span>
+      <h2>Fresh. Clean. Welcoming.</h2>
+      <p>{{ site.about }}</p>
+      <a class="link-arrow gold" href="{{ url_for('public.about') }}">Our story {{ icon('arrow') }}</a>
+      <img class="platter" src="{{ asset('img/site/platter.webp') }}" width="760" height="557" loading="lazy" decoding="async" alt="Crispy chicken, fries and nuggets platter">
+    </div>
+    <ul class="perks">
+      <li class="reveal">{{ icon('leaf') }}<div><b>Made fresh daily</b><span>Prepared to order with quality ingredients.</span></div></li>
+      <li class="reveal" style="--d:.1s">{{ icon('shield') }}<div><b>Spotless &amp; hygienic</b><span>A clean kitchen and a comfortable dining area.</span></div></li>
+      <li class="reveal" style="--d:.2s">{{ icon('tag') }}<div><b>Honest prices</b><span>Great value with daily special offers.</span></div></li>
+      <li class="reveal" style="--d:.3s">{{ icon('users') }}<div><b>Made for groups</b><span>Family-friendly seating and event catering.</span></div></li>
+    </ul>
+  </div>
+</section>
+
+<section class="cta-band">
+  <img class="cta-deco l" src="{{ asset('img/site/hero-burger.webp') }}" width="600" height="475" loading="lazy" decoding="async" alt="">
+  <img class="cta-deco r" src="{{ asset('img/site/fries-dip.webp') }}" width="420" height="385" loading="lazy" decoding="async" alt="">
+  <div class="wrap reveal">
+    <h2>Planning a celebration?</h2>
+    <p>Birthdays, family gatherings, office lunches: tell us the date and guests and we'll prepare everything.</p>
+    <a class="btn btn-dark" href="{{ url_for('public.reserve', kind='catering') }}">Request catering {{ icon('arrow') }}</a>
+  </div>
+</section>
+
+<section class="sec sec-light">
+  <div class="wrap visit">
+    <div class="reveal">
+      <span class="kicker">Find us</span><h2>Come hungry</h2>
+      <ul class="info">
+        <li>{{ icon('pin') }}<span>{{ site.address }}</span></li>
+        <li>{{ icon('clock') }}<span>{{ site.hours }}</span></li>
+        <li>{{ icon('phone') }}<span>{{ site.phone }}</span></li>
+      </ul>
+      <a class="btn btn-dark" href="{{ url_for('public.contact') }}">Get in touch</a>
+    </div>
+    <div class="reveal map-card">
+      {% if site.map_embed %}<iframe src="{{ site.map_embed }}" loading="lazy" title="Map of Eliant Food Court" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+      {% if site.map_link and 'embed' not in site.map_link %}<a class="map-go" target="_blank" rel="noopener" href="{{ site.map_link }}">{{ icon('pin') }} Get directions</a>{% endif %}
+      {% else %}<div class="map-ph">{{ icon('pin') }}<b>Ninthavur</b><span>{{ site.address }}</span></div>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

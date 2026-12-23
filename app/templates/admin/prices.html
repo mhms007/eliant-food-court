@@ -1,0 +1,47 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import ai %}
+{% block title %}Price list{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Price list</h1><p class="sub">Update every price in one place. Changed fields are highlighted; press <b>Save changes</b> when you're done.</p></div>
+  <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('admin.items') }}">{{ ai('dish', 16) }} Manage dishes</a></div>
+</div>
+
+<form method="post" id="price-form" data-dirty-guard>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="toolbar card sticky">
+    <label class="search-field">{{ ai('search', 16) }}<input id="price-filter" type="search" placeholder="Find a dish…" aria-label="Find a dish"></label>
+    <span class="toolbar-meta" id="dirty-note" hidden>{{ ai('info', 14) }} <span>Unsaved changes</span></span>
+    <button class="btn btn-primary">{{ ai('save', 16) }} Save changes</button>
+  </div>
+
+  {% for c in categories %}{% if c.items %}
+  <section class="card flush price-cat" data-cat>
+    <div class="card-h pad"><div><h2>{{ c.icon }} {{ c.name }}</h2><p>{{ c.items|length }} dish{{ 'es' if c.items|length != 1 }}</p></div></div>
+    <table class="table rtable">
+      <thead><tr><th>Dish</th><th>Price options ({{ currency }})</th><th>On website</th><th class="end"></th></tr></thead>
+      <tbody>
+      {% for i in c.items %}
+      <tr data-name="{{ i.name|lower }}">
+        <td data-label="Dish"><b>{{ i.name }}</b><input type="hidden" name="i{{ i.id }}" value="1"></td>
+        <td data-label="Prices">
+          <div class="price-edits">
+          {% for pr in i.prices %}
+          <div class="price-edit">
+            <input name="l{{ pr.id }}" value="{{ pr.label }}" maxlength="60" placeholder="Label" aria-label="Option label">
+            <span class="money"><i>{{ currency }}</i><input name="p{{ pr.id }}" type="number" step="0.01" min="0" value="{{ '%g'|format(pr.price|float) }}" aria-label="Price"></span>
+          </div>
+          {% else %}<small class="muted">No prices yet · <a href="{{ url_for('admin.item_edit', iid=i.id) }}">add some</a></small>{% endfor %}
+          </div>
+        </td>
+        <td data-label="On website"><label class="check"><input type="checkbox" name="a{{ i.id }}" {{ 'checked' if i.is_available }}><span>Visible</span></label></td>
+        <td class="end"><a class="icon-btn" href="{{ url_for('admin.item_edit', iid=i.id) }}" title="Edit dish" aria-label="Edit {{ i.name }}">{{ ai('edit', 16) }}</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}{% endfor %}
+  <div class="form-foot"><button class="btn btn-primary">{{ ai('save', 16) }} Save changes</button></div>
+</form>
+{% endblock %}

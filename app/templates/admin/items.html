@@ -1,0 +1,68 @@
+{% extends "admin/base.html" %}
+{% from "_prices.html" import prices %}
+{% from "admin/_icons.html" import ai %}
+{% block title %}Dishes{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Dishes</h1><p class="sub">Everything on your menu. Click the switch to show or hide a dish on the website.</p></div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('admin.prices') }}">{{ ai('price', 16) }} Quick price edit</a>
+    <a class="btn btn-primary" href="{{ url_for('admin.item_new') }}">{{ ai('plus', 16) }} Add dish</a>
+  </div>
+</div>
+
+<nav class="tabs scroll" aria-label="Filter by category">
+  <a class="tab{{ ' on' if not cat_id }}" href="{{ url_for('admin.items', q=q or None) }}">All</a>
+  {% for c in categories %}
+  <a class="tab{{ ' on' if cat_id == c.id }}" href="{{ url_for('admin.items', category=c.id, q=q or None) }}">{{ c.icon }} {{ c.name }} <i>{{ c.items|length }}</i></a>
+  {% endfor %}
+</nav>
+
+<section class="card flush">
+  <form method="get" class="toolbar">
+    {% if cat_id %}<input type="hidden" name="category" value="{{ cat_id }}">{% endif %}
+    <label class="search-field">{{ ai('search', 16) }}<input name="q" value="{{ q }}" placeholder="Search by dish name…" aria-label="Search dishes"></label>
+    {% if q %}<a class="btn btn-sm btn-ghost" href="{{ url_for('admin.items', category=cat_id or None) }}">{{ ai('x', 14) }} Clear</a>{% endif %}
+    <span class="toolbar-meta">{{ items|length }} dish{{ 'es' if items|length != 1 }}</span>
+  </form>
+
+  {% if items %}
+  <table class="table rtable">
+    <thead><tr><th>Dish</th><th>Category</th><th>Prices</th><th>On website</th><th class="end"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for i in items %}
+    <tr class="{{ 'row-muted' if not i.is_available }}">
+      <td data-label="Dish">
+        <div class="who">
+          {% if i.image %}<img class="thumb" src="{{ img_url(i.image, True) }}" alt="" width="48" height="48" loading="lazy">{% else %}<span class="thumb ph">{{ i.category.icon }}</span>{% endif %}
+          <span><a class="strong-link" href="{{ url_for('admin.item_edit', iid=i.id) }}">{{ i.name }}</a>{% if i.is_featured %} <span class="chip chip-amber" title="Shown on the home page">{{ ai('star', 11) }} Featured</span>{% endif %}
+            {% if i.description %}<small>{{ i.description|truncate(70) }}</small>{% endif %}</span>
+        </div>
+      </td>
+      <td data-label="Category"><span class="chip">{{ i.category.name }}</span></td>
+      <td data-label="Prices"><div class="price-tags">{{ prices(i) }}</div></td>
+      <td data-label="On website">
+        <form method="post" action="{{ url_for('admin.item_toggle', iid=i.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="switch{{ ' on' if i.is_available }}" role="switch" aria-checked="{{ 'true' if i.is_available else 'false' }}" title="{{ 'Visible. Click to hide' if i.is_available else 'Hidden. Click to show' }}"><i></i><span>{{ 'Visible' if i.is_available else 'Hidden' }}</span></button>
+        </form>
+      </td>
+      <td class="end">
+        <div class="row-acts">
+          <a class="btn btn-sm btn-ghost" href="{{ url_for('admin.item_edit', iid=i.id) }}">{{ ai('edit', 14) }} Edit</a>
+          <form method="post" action="{{ url_for('admin.item_delete', iid=i.id) }}" data-confirm="Delete “{{ i.name }}” from the menu? This can't be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="icon-btn danger" title="Delete dish" aria-label="Delete {{ i.name }}">{{ ai('trash', 17) }}</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">{{ ai('search', 28) }}<b>No dishes found</b><span>{% if q %}Nothing matches “{{ q }}”. Try another word.{% else %}Add your first dish to get started.{% endif %}</span>
+    <a class="btn btn-sm btn-primary" href="{{ url_for('admin.item_new') }}">{{ ai('plus', 14) }} Add dish</a></div>
+  {% endif %}
+</section>
+{% endblock %}

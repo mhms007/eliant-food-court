@@ -1,0 +1,62 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import ai %}
+{% block title %}Categories{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Categories</h1><p class="sub">Groups shown as tabs on the website menu. Use the ▲ ▼ arrows to change the order they appear on the website.</p></div>
+</div>
+
+<section class="card" id="add">
+  <div class="card-h"><div><h2>Add a category</h2><p>Click the icon box to pick from the icon pack, then add a short name, e.g. 🍕 Pizza.</p></div></div>
+  <form method="post" class="add-row">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="fld w-icon"><span>Icon</span><input name="icon" placeholder="🍽️" maxlength="8" class="emoji" data-emoji autocomplete="off"></label>
+    <label class="fld grow"><span>Name *</span><input name="name" placeholder="Category name" required maxlength="80"></label>
+    <button class="btn btn-primary">{{ ai('plus', 16) }} Add category</button>
+  </form>
+</section>
+
+<section class="card flush">
+  {% if categories %}
+  <table class="table rtable">
+    <thead><tr><th>Icon</th><th>Name</th><th>Order</th><th>Dishes</th><th class="end"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for c in categories %}
+    <tr id="cat{{ c.id }}">
+      <td data-label="Icon"><input form="edit{{ c.id }}" name="icon" value="{{ c.icon }}" maxlength="8" class="in w-icon emoji" data-emoji autocomplete="off" aria-label="Icon"></td>
+      <td data-label="Name"><input form="edit{{ c.id }}" name="name" value="{{ c.name }}" required maxlength="80" class="in" aria-label="Name"></td>
+      <td data-label="Order">
+        <div class="mover">
+          <span class="pos">{{ loop.index }}</span>
+          <form method="post" action="{{ url_for('admin.category_move', cid=c.id, direction='up') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="icon-btn" title="Move up" aria-label="Move {{ c.name }} up"{{ ' disabled' if loop.first }}>{{ ai('chev-up', 16) }}</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.category_move', cid=c.id, direction='down') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="icon-btn" title="Move down" aria-label="Move {{ c.name }} down"{{ ' disabled' if loop.last }}>{{ ai('chev-down', 16) }}</button>
+          </form>
+        </div>
+      </td>
+      <td data-label="Dishes"><a class="chip" href="{{ url_for('admin.items', category=c.id) }}">{{ c.items|length }} dish{{ 'es' if c.items|length != 1 }}</a></td>
+      <td class="end">
+        <div class="row-acts">
+          <form id="edit{{ c.id }}" method="post" action="{{ url_for('admin.category_edit', cid=c.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-ghost">{{ ai('save', 14) }} Save</button>
+          </form>
+          <form method="post" action="{{ url_for('admin.category_delete', cid=c.id) }}" data-confirm="Delete “{{ c.name }}” and its {{ c.items|length }} dish(es)? This can't be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="icon-btn danger" title="Delete category" aria-label="Delete {{ c.name }}">{{ ai('trash', 17) }}</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">{{ ai('folder', 28) }}<b>No categories yet</b><span>Add one above to start building your menu.</span></div>
+  {% endif %}
+</section>
+{% endblock %}

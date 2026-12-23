@@ -1,0 +1,71 @@
+{% extends "admin/base.html" %}
+{% from "admin/_upload.html" import uploader %}
+{% from "admin/_icons.html" import ai %}
+{% block title %}{{ 'Edit' if item else 'Add' }} dish{% endblock %}
+{% block content %}
+{% set f = form if form else {} %}
+{% macro price_row(label='', price='') %}
+<div class="row-line">
+  <span class="grip">{{ ai('grip', 16) }}</span>
+  <input name="p_label" placeholder="Option, e.g. Regular, Meals, 4 pcs" maxlength="60" value="{{ label }}" aria-label="Option label">
+  <span class="money"><i>{{ currency }}</i><input name="p_price" type="number" step="0.01" min="0" placeholder="0" value="{{ price }}" aria-label="Price"></span>
+  <button type="button" class="icon-btn danger rm" title="Remove option" aria-label="Remove option">{{ ai('x', 16) }}</button>
+</div>
+{% endmacro %}
+
+<a class="crumb" href="{{ url_for('admin.items') }}">{{ ai('back', 15) }} Dishes</a>
+<div class="page-head">
+  <div><h1>{{ item.name if item else 'Add a new dish' }}</h1><p class="sub">{{ 'Update the details customers see on the menu.' if item else 'Fill in the details below. Only the name, category and one price are required.' }}</p></div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="form-layout" data-dirty-guard>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-main">
+    <section class="card">
+      <div class="card-h"><div><h2>Dish details</h2></div></div>
+      <div class="fields">
+        <label class="fld"><span>Dish name *</span><input name="name" required maxlength="120" placeholder="e.g. Chicken Burger" value="{{ f.get('name') if f else (item.name if item else '') }}"></label>
+        <label class="fld"><span>Description <em>optional</em></span><textarea name="description" rows="3" maxlength="300" placeholder="What's in it? e.g. Crispy chicken, cheese, house sauce.">{{ f.get('description') if f else (item.description if item else '') }}</textarea><small class="hint">Shown under the dish name on the menu. Keep it short.</small></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><h2>Pricing *</h2><p>Add one line per option, e.g. “Regular · 550” and “Meals · 1500”. A single price can have an empty option name.</p></div></div>
+      <div id="price-rows" class="rows">
+        {% for label, price in price_rows %}{{ price_row(label, price) }}{% endfor %}
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost add-line" data-add="#tpl-price" data-target="#price-rows">{{ ai('plus', 14) }} Add price option</button>
+      <template id="tpl-price">{{ price_row() }}</template>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><h2>Photo</h2><p>A clear photo sells the dish. Cut-out images on a plain background look best.</p></div></div>
+      {{ uploader('image', item.image if item else None, 'JPG, PNG or WEBP. It is cropped to a square and compressed automatically.', 'square', 800, 800) }}
+    </section>
+  </div>
+
+  <aside class="form-side">
+    <section class="card">
+      <div class="card-h"><div><h2>Visibility</h2></div></div>
+      <label class="toggle"><input type="checkbox" name="is_available" {{ 'checked' if (item.is_available if item and not f else (f.get('is_available') if f else True)) }}><i></i><span><b>Show on website</b><small>Turn off when the dish is sold out.</small></span></label>
+      <label class="toggle"><input type="checkbox" name="is_featured" {{ 'checked' if (item.is_featured if item and not f else f.get('is_featured')) }}><i></i><span><b>Featured</b><small>Highlight in “Our best combos” on the home page.</small></span></label>
+    </section>
+    <section class="card">
+      <div class="card-h"><div><h2>Category *</h2></div></div>
+      <label class="fld"><span class="sr">Category</span>
+        <select name="category_id" required>
+          {% set sel = (f.get('category_id')|int) if f else (item.category_id if item else 0) %}
+          {% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if sel == c.id }}>{{ c.icon }} {{ c.name }}</option>{% endfor %}
+        </select>
+      </label>
+      <a class="link sm" href="{{ url_for('admin.categories') }}#add">{{ ai('plus', 13) }} New category</a>
+    </section>
+  </aside>
+
+  <div class="savebar">
+    <span class="savebar-t">{{ ai('info', 15) }} {{ 'Changes go live as soon as you save.' if item else 'The dish appears on the website once saved.' }}</span>
+    <a class="btn btn-ghost" href="{{ url_for('admin.items') }}">Cancel</a>
+    <button class="btn btn-primary">{{ ai('save', 16) }} {{ 'Save changes' if item else 'Create dish' }}</button>
+  </div>
+</form>
+{% endblock %}

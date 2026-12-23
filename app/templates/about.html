@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}About · Eliant Food Court{% endblock %}
+{% block content %}
+<section class="page-head"><img class="ph-deco" src="{{ asset('img/site/noodles.webp') }}" width="460" height="497" loading="lazy" decoding="async" alt=""><div class="wrap">
+  <span class="kicker anim">About us</span><h1 class="anim" style="--i:1">Good food, shared well</h1>
+  <p class="anim" style="--i:2">Quality · Freshness · Hospitality · Community · Affordability</p>
+</div></section>
+<section class="sec sec-light"><div class="wrap two-col">
+  <div class="reveal"><span class="kicker">Our story</span><h2>A food court with a family feel</h2><p class="prose">{{ site.about }}</p>
+    <div class="about-art reveal"><img src="{{ asset('img/site/noodles.webp') }}" width="460" height="497" loading="lazy" decoding="async" alt="Wok-fried noodles"><img src="{{ asset('img/site/platter.webp') }}" width="760" height="557" loading="lazy" decoding="async" alt="Chicken and fries platter"></div>
+    <h3 class="mt">Our mission</h3><p class="prose">To serve delicious, affordable and hygienic food in a welcoming space where families, students and travellers enjoy quality meals and memorable moments.</p></div>
+  <ul class="perks light">
+    <li class="reveal">{{ icon('leaf') }}<div><b>Multi-cuisine menu</b><span>Burgers, shawarma, submarines, rice, noodles and more.</span></div></li>
+    <li class="reveal" style="--d:.1s">{{ icon('heart') }}<div><b>Drinks &amp; desserts</b><span>Fresh beverages, ice cream and sweet treats.</span></div></li>
+    <li class="reveal" style="--d:.2s">{{ icon('users') }}<div><b>Event catering</b><span>Tailored food for celebrations and gatherings.</span></div></li>
+    <li class="reveal" style="--d:.3s">{{ icon('pin') }}<div><b>Easy to find</b><span>{{ site.address }}</span></div></li>
+  </ul>
+</div></section>
+<section class="sec sec-dark"><div class="wrap">
+  <div class="sec-head reveal"><span class="kicker">What we stand for</span><h2>Our values</h2></div>
+  <div class="values">
+    {% for t, d in [('Quality','Ingredients and recipes we are proud of.'),('Freshness','Cooked to order, never left sitting.'),('Hospitality','Every guest treated like family.'),('Community','Rooted in Ninthavur, for Ninthavur.'),('Affordability','Honest prices, real value.')] %}
+    <div class="value reveal" style="--d:{{ loop.index0 * 0.08 }}s"><span>0{{ loop.index }}</span><b>{{ t }}</b><p>{{ d }}</p></div>
+    {% endfor %}
+  </div>
+</div></section>
+<section class="cta-band"><div class="wrap reveal"><h2>Hungry already?</h2><p>See what's on the menu or reserve your table.</p>
+  <a class="btn btn-dark" href="{{ url_for('public.menu') }}">See the menu</a> <a class="btn btn-line-dark" href="{{ url_for('public.reserve') }}">Reserve</a></div></section>
+{% endblock %}

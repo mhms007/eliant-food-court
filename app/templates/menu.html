@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_prices.html" import prices %}
+{% from "_icons.html" import icon %}
+{% block title %}Menu · Eliant Food Court{% endblock %}
+{% block content %}
+<section class="page-head"><img class="ph-deco" src="{{ asset('img/site/fries-dip.webp') }}" width="420" height="385" loading="lazy" decoding="async" alt=""><div class="wrap">
+  <span class="kicker anim">Our menu</span><h1 class="anim" style="--i:1">Freshly made, every day</h1>
+  <p class="anim" style="--i:2">All prices in LKR · Meal = with fries &amp; a drink</p>
+</div></section>
+
+<div class="menu-bar" id="menu-bar">
+  <div class="wrap menu-bar-in">
+    <div class="search"><input id="menu-search" type="search" placeholder="Search dishes…" aria-label="Search dishes" autocomplete="off"></div>
+    <nav class="tabs-scroll" aria-label="Menu categories">
+      {% for c in categories if c.items|selectattr('is_available')|list %}<a href="#cat-{{ c.id }}" data-tab="cat-{{ c.id }}">{{ c.icon }} {{ c.name }}</a>{% endfor %}
+    </nav>
+  </div>
+</div>
+
+<div class="wrap menu-wrap">
+  {% for c in categories %}
+    {% set avail = c.items|selectattr('is_available')|list %}
+    {% if avail %}
+    <section class="menu-cat" id="cat-{{ c.id }}">
+      <h2 class="reveal"><span>{{ c.icon }}</span> {{ c.name }}</h2>
+      <div class="dish-list">
+        {% for i in avail %}
+        <article class="dish reveal" data-name="{{ (i.name ~ ' ' ~ i.description)|lower }}">
+          <div class="dish-img {{ '' if i.image else 'ph' }}">
+            {% if i.image %}<img src="{{ img_url(i.image, True) }}" width="240" height="240" loading="lazy" decoding="async" alt="{{ i.name }}">{% else %}<span>{{ c.icon }}</span>{% endif %}
+          </div>
+          <div class="dish-b">
+            <h3>{{ i.name }}{% if i.id in offer_item_ids %} <em class="tag">{{ icon('flame') }} Offer today</em>{% endif %}</h3>
+            {% if i.description %}<p>{{ i.description }}</p>{% endif %}
+            <div class="pps">{{ prices(i) }}</div>
+          </div>
+          {% if site.whatsapp %}<a class="order" target="_blank" rel="noopener" aria-label="Order {{ i.name }} on WhatsApp" href="https://wa.me/{{ digits(site.whatsapp) }}?text={{ ('Hi! I would like to order: ' ~ i.name)|urlencode }}">{{ icon('wa') }}</a>{% endif %}
+        </article>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+  {% else %}<p class="muted center">Menu coming soon.</p>{% endfor %}
+  <p id="no-results" class="muted center" hidden>No dishes match your search.</p>
+</div>
+{% endblock %}

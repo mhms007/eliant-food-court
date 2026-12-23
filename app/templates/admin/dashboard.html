@@ -1,0 +1,189 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import ai %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+{% set hour = now.hour %}
+<div class="page-head">
+  <div>
+    <p class="eyebrow">{{ now.strftime('%A, %d %B %Y') }}</p>
+    <h1>Good {{ 'morning' if hour < 12 else ('afternoon' if hour < 17 else 'evening') }}, {{ session.admin_name|capitalize }}</h1>
+    <p class="sub">Here's what's happening at Eliant Food Court today.</p>
+  </div>
+  <div class="page-actions">
+    <a class="btn btn-ghost" href="{{ url_for('admin.prices') }}">{{ ai('price', 16) }} Update prices</a>
+    <a class="btn btn-primary" href="{{ url_for('admin.item_new') }}">{{ ai('plus', 16) }} Add dish</a>
+  </div>
+</div>
+
+{% if stats.pending or stats.unread %}
+<div class="callout warn">
+  <span class="callout-ic">{{ ai('bell', 18) }}</span>
+  <div>
+    <b>Needs your attention</b>
+    <p>
+      {% if stats.pending %}{{ stats.pending }} booking request{{ 's' if stats.pending != 1 }} waiting for confirmation{% endif %}{% if stats.pending and stats.unread %} · {% endif %}
+      {% if stats.unread %}{{ stats.unread }} unread message{{ 's' if stats.unread != 1 }}{% endif %}
+    </p>
+  </div>
+  <div class="callout-acts">
+    {% if stats.pending %}<a class="btn btn-sm btn-dark" href="{{ url_for('admin.bookings', status='pending') }}">Review bookings</a>{% endif %}
+    {% if stats.unread %}<a class="btn btn-sm btn-ghost" href="{{ url_for('admin.messages') }}">Read messages</a>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="kpis">
+  <a class="kpi" href="{{ url_for('admin.bookings', status='pending') }}">
+    <span class="kpi-ic amber">{{ ai('clock', 20) }}</span>
+    <span class="kpi-l">Pending bookings</span>
+    <b class="kpi-v">{{ stats.pending }}</b>
+    <span class="kpi-h {{ 'warn' if stats.pending }}">{{ 'Waiting for your reply' if stats.pending else 'All caught up' }}</span>
+  </a>
+  <a class="kpi" href="{{ url_for('admin.bookings') }}">
+    <span class="kpi-ic blue">{{ ai('calendar', 20) }}</span>
+    <span class="kpi-l">Upcoming bookings</span>
+    <b class="kpi-v">{{ stats.upcoming }}</b>
+    <span class="kpi-h">From today onwards</span>
+  </a>
+  <a class="kpi" href="{{ url_for('admin.messages') }}">
+    <span class="kpi-ic violet">{{ ai('mail', 20) }}</span>
+    <span class="kpi-l">Unread messages</span>
+    <b class="kpi-v">{{ stats.unread }}</b>
+    <span class="kpi-h {{ 'warn' if stats.unread }}">{{ 'New from customers' if stats.unread else 'Inbox zero' }}</span>
+  </a>
+  <a class="kpi" href="{{ url_for('admin.offers') }}">
+    <span class="kpi-ic rose">{{ ai('flame', 20) }}</span>
+    <span class="kpi-l">Offers live today</span>
+    <b class="kpi-v">{{ stats.offers_today }}</b>
+    <span class="kpi-h {{ 'ok' if stats.offers_today }}">{{ 'Showing on the website' if stats.offers_today else 'No offer running' }}</span>
+  </a>
+</div>
+
+<div class="dash-grid">
+  <div class="col">
+    <section class="card">
+      <div class="card-h">
+        <div><h2>Booking requests</h2><p>Newest table and catering requests <span class="live">Live</span></p></div>
+        <a class="link" href="{{ url_for('admin.bookings') }}">View all {{ ai('chev', 14) }}</a>
+      </div>
+      {% if pending_list %}
+      <ul class="req-list">
+        {% for b in pending_list %}
+        <li>
+          <span class="avatar sm">{{ b.name[:1]|upper }}</span>
+          <div class="req-main">
+            <b>{{ b.name }}</b>
+            <small>{{ 'Catering' if b.kind == 'catering' else 'Table' }} · {{ b.guests }} guests · {{ b.event_date.strftime('%a %d %b') }}{% if b.event_time %}, {{ b.event_time }}{% endif %}</small>
+          </div>
+          <a class="icon-btn wa" href="https://wa.me/{{ wa_number(b.phone) }}" target="_blank" rel="noopener" title="WhatsApp {{ b.phone }}">{{ ai('wa', 17) }}</a>
+          <form method="post" action="{{ url_for('admin.booking_status', bid=b.id) }}" class="req-acts">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-success" name="status" value="confirmed">{{ ai('check', 14) }} Confirm</button>
+            <button class="btn btn-sm btn-ghost" name="status" value="cancelled" title="Decline">{{ ai('x', 14) }}</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% elif newest %}
+      <ul class="req-list">
+        {% for b in newest %}
+        <li>
+          <span class="avatar sm">{{ b.name[:1]|upper }}</span>
+          <div class="req-main">
+            <b>{{ b.name }}</b>
+            <small>{{ 'Catering' if b.kind == 'catering' else 'Table' }} · {{ b.guests }} guests · {{ b.event_date.strftime('%a %d %b') }}</small>
+          </div>
+          <span class="status {{ b.status }}">{{ b.status|capitalize }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty">{{ ai('inbox', 28) }}<b>No booking requests yet</b><span>New requests from the website will appear here instantly.</span></div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-h">
+        <div><h2>Recent messages</h2><p>Questions and feedback from the contact form</p></div>
+        <a class="link" href="{{ url_for('admin.messages') }}">Inbox {{ ai('chev', 14) }}</a>
+      </div>
+      {% if recent_messages %}
+      <ul class="msg-list">
+        {% for m in recent_messages %}
+        <li class="{{ '' if m.is_read else 'unread' }}">
+          <a href="{{ url_for('admin.messages') }}#m{{ m.id }}">
+            <span class="avatar sm alt">{{ m.name[:1]|upper }}</span>
+            <span class="ml-main"><b>{{ m.name }}</b><small>{{ (m.subject or m.body)|truncate(80) }}</small></span>
+            <time>{{ m.created_at.strftime('%d %b') }}</time>
+          </a>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty">{{ ai('mail', 28) }}<b>No messages yet</b><span>Messages sent from the contact page will show here.</span></div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card">
+      <div class="card-h">
+        <div><h2>Requests this week</h2><p>Bookings received, last 7 days</p></div>
+        <b class="big-num">{{ chart|sum(attribute='n') }}</b>
+      </div>
+      <div class="chart" role="img" aria-label="Bookings per day for the last 7 days">
+        {% for c in chart %}
+        <div class="chart-col{{ ' today' if loop.last }}" title="{{ c.n }} on {{ c.label }}">
+          <em>{{ c.n }}</em>
+          <i style="--h:{{ (c.n / peak * 100)|round|int }}%"></i>
+          <span>{{ 'Today' if loop.last else c.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><h2>Coming up</h2><p>Confirmed and pending visits</p></div></div>
+      {% if upcoming %}
+      <ul class="timeline">
+        {% for b in upcoming %}
+        <li>
+          <span class="date-chip{{ ' is-today' if b.event_date == today }}"><b>{{ b.event_date.strftime('%d') }}</b><small>{{ b.event_date.strftime('%b') }}</small></span>
+          <span class="tl-main"><b>{{ b.name }}</b><small>{{ b.kind|capitalize }} · {{ b.guests }} guests{% if b.event_time %} · {{ b.event_time }}{% endif %}</small></span>
+          <span class="status {{ b.status }}">{{ b.status|capitalize }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div class="empty sm">{{ ai('calendar', 24) }}<b>Nothing scheduled</b></div>
+      {% endif %}
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><h2>Live offers</h2><p>Running on the website today</p></div><a class="link" href="{{ url_for('admin.offers') }}">Manage {{ ai('chev', 14) }}</a></div>
+      {% if live_offers %}
+      <div class="mini-offers">
+        {% for o in live_offers %}
+        <a href="{{ url_for('admin.offer_edit', oid=o.id) }}" class="mini-offer">
+          {% if o.image %}<img src="{{ img_url(o.image, True) }}" alt="" width="48" height="48">{% else %}<span class="ph">{{ ai('flame', 20) }}</span>{% endif %}
+          <span><b>{{ o.title }}</b><small>{{ o.items|length }} item{{ 's' if o.items|length != 1 }} · {{ o.schedule_text }}</small></span>
+          {{ ai('chev', 16) }}
+        </a>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="empty sm">{{ ai('flame', 24) }}<b>No offer running today</b><a class="btn btn-sm btn-ghost" href="{{ url_for('admin.offer_new') }}">{{ ai('plus', 14) }} Create offer</a></div>
+      {% endif %}
+    </section>
+
+    <section class="card menu-health">
+      <div class="card-h"><div><h2>Menu at a glance</h2></div></div>
+      <div class="mh">
+        <a href="{{ url_for('admin.items') }}"><b>{{ stats.menu_items }}</b><span>Dishes</span></a>
+        <a href="{{ url_for('admin.categories') }}"><b>{{ stats.categories }}</b><span>Categories</span></a>
+        <a href="{{ url_for('admin.items') }}"><b class="{{ 'muted-num' if not stats.hidden }}">{{ stats.hidden }}</b><span>Hidden</span></a>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

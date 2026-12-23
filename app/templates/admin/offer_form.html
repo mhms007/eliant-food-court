@@ -1,0 +1,76 @@
+{% extends "admin/base.html" %}
+{% from "admin/_upload.html" import uploader %}
+{% from "admin/_icons.html" import ai %}
+{% block title %}{{ 'Edit' if offer else 'New' }} offer{% endblock %}
+{% block content %}
+{% macro row(r) %}
+<div class="row-line offer-row">
+  <select name="oi_item" aria-label="Menu item">
+    <option value="">Custom item…</option>
+    {% for c in menu %}<optgroup label="{{ c.name }}">
+      {% for i in c.items %}<option value="{{ i.id }}" data-name="{{ i.name }}" {{ 'selected' if r and r.item|string == i.id|string }}>{{ i.name }}</option>{% endfor %}
+    </optgroup>{% endfor %}
+  </select>
+  <input name="oi_name" placeholder="Item name" maxlength="120" value="{{ r.name if r else '' }}" aria-label="Item name">
+  <input name="oi_label" placeholder="Option (Meals…)" maxlength="60" value="{{ r.label if r else '' }}" aria-label="Option">
+  <span class="money"><i>{{ currency }}</i><input name="oi_regular" type="number" step="0.01" min="0" placeholder="Regular" value="{{ r.regular if r else '' }}" aria-label="Regular price"></span>
+  <span class="money hl"><i>{{ currency }}</i><input name="oi_price" type="number" step="0.01" min="0" placeholder="Offer *" value="{{ r.price if r else '' }}" aria-label="Offer price"></span>
+  <button type="button" class="icon-btn danger rm" title="Remove item" aria-label="Remove item">{{ ai('x', 16) }}</button>
+</div>
+{% endmacro %}
+
+<a class="crumb" href="{{ url_for('admin.offers') }}">{{ ai('back', 15) }} Special offers</a>
+<div class="page-head">
+  <div><h1>{{ offer.title if offer else 'Create a special offer' }}</h1><p class="sub">Offers appear on the website automatically on the days you choose.</p></div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="form-layout" data-dirty-guard>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="form-main">
+    <section class="card">
+      <div class="card-h"><div><h2>Offer details</h2></div></div>
+      <div class="fields">
+        <label class="fld"><span>Title *</span><input name="title" required maxlength="120" placeholder="e.g. Burger Friday" value="{{ form.get('title') if form else (offer.title if offer else '') }}"></label>
+        <label class="fld"><span>Short description <em>optional</em></span><input name="description" maxlength="300" placeholder="e.g. Buy any burger meal and save!" value="{{ form.get('description') if form else (offer.description if offer else '') }}"></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><h2>Items on offer *</h2><p>Pick a dish from the menu (its name fills in) or choose “Custom item” and type a name. If the regular price is blank, it's taken from the menu.</p></div></div>
+      <div class="row-line row-head offer-row"><span class="c-sel">Menu item</span><span class="c-flex">Name</span><span class="c-flex">Option</span><span class="c-num">Regular</span><span class="c-num">Offer price</span><span class="c-x"></span></div>
+      <div id="offer-rows" class="rows">{% for r in rows %}{{ row(r) }}{% endfor %}</div>
+      <button type="button" class="btn btn-sm btn-ghost add-line" data-add="#tpl-offer" data-target="#offer-rows">{{ ai('plus', 14) }} Add item</button>
+      <template id="tpl-offer">{{ row(none) }}</template>
+    </section>
+
+    <section class="card">
+      <div class="card-h"><div><h2>Poster image</h2><p>Recommended 1080 × 1080 px. Other sizes are centre-cropped and compressed automatically.</p></div></div>
+      {{ uploader('image', offer.image if offer else None, 'Square poster shown on the website offer card.', 'square', 1080, 1080) }}
+    </section>
+  </div>
+
+  <aside class="form-side">
+    <section class="card">
+      <div class="card-h"><div><h2>Status</h2></div></div>
+      <label class="toggle"><input type="checkbox" name="is_active" {{ 'checked' if (form.get('is_active') if form else (offer.is_active if offer else True)) }}><i></i><span><b>Offer is switched on</b><small>Turn off to pause it without deleting.</small></span></label>
+    </section>
+    <section class="card">
+      <div class="card-h"><div><h2>Schedule</h2><p>Leave every day unticked to run it daily.</p></div></div>
+      <div class="day-pick">
+        {% for d in day_names %}<label><input type="checkbox" name="days" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in selected }}><span>{{ d[:3] }}</span></label>{% endfor %}
+      </div>
+      <div class="fields two">
+        <label class="fld"><span>Starts <em>optional</em></span><input type="date" name="start_date" value="{{ form.get('start_date') if form else (offer.start_date.isoformat() if offer and offer.start_date else '') }}"></label>
+        <label class="fld"><span>Ends <em>optional</em></span><input type="date" name="end_date" value="{{ form.get('end_date') if form else (offer.end_date.isoformat() if offer and offer.end_date else '') }}"></label>
+      </div>
+      <small class="hint">Same start and end date = a one-day offer.</small>
+    </section>
+  </aside>
+
+  <div class="savebar">
+    <span class="savebar-t">{{ ai('info', 15) }} Customers see the offer on its scheduled days.</span>
+    <a class="btn btn-ghost" href="{{ url_for('admin.offers') }}">Cancel</a>
+    <button class="btn btn-primary">{{ ai('save', 16) }} {{ 'Save offer' if offer else 'Create offer' }}</button>
+  </div>
+</form>
+{% endblock %}

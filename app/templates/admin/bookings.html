@@ -1,0 +1,66 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import ai %}
+{% block title %}Bookings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Bookings &amp; catering</h1><p class="sub">Table reservations and event catering requests from the website.</p></div>
+</div>
+
+<nav class="tabs" aria-label="Filter by status">
+  <a class="tab{{ ' on' if not status }}" href="{{ url_for('admin.bookings') }}">All <i>{{ total }}</i></a>
+  {% for s in statuses %}
+  <a class="tab{{ ' on' if status == s }}" href="{{ url_for('admin.bookings', status=s) }}"><span class="dot {{ s }}"></span>{{ s|capitalize }} <i>{{ counts.get(s, 0) }}</i></a>
+  {% endfor %}
+</nav>
+
+<section class="card flush">
+  {% if bookings %}
+  <table class="table rtable">
+    <thead><tr><th>Customer</th><th>Type</th><th>Date &amp; time</th><th class="num">Guests</th><th>Notes</th><th>Status</th><th class="end"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    {% for b in bookings %}
+    <tr class="{{ 'row-new' if b.status == 'pending' }}">
+      <td data-label="Customer">
+        <div class="who"><span class="avatar sm">{{ b.name[:1]|upper }}</span>
+          <span><b>{{ b.name }}</b><small><a href="tel:{{ b.phone }}">{{ b.phone }}</a>{% if b.email %} · {{ b.email }}{% endif %}</small></span></div>
+      </td>
+      <td data-label="Type"><span class="chip {{ 'chip-violet' if b.kind == 'catering' else 'chip-blue' }}">{{ 'Catering' if b.kind == 'catering' else 'Table' }}</span></td>
+      <td data-label="When">
+        <b class="nowrap">{{ b.event_date.strftime('%a, %d %b %Y') }}</b>
+        <small>{% if b.event_date == today %}<span class="today-tag">Today</span> {% elif b.event_date < today %}Past · {% endif %}{{ b.event_time or '' }}</small>
+      </td>
+      <td data-label="Guests" class="num"><b>{{ b.guests }}</b></td>
+      <td data-label="Notes" class="notes">{{ b.notes or '—' }}</td>
+      <td data-label="Status">
+        <form method="post" action="{{ url_for('admin.booking_status', bid=b.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="status-sel {{ b.status }}"><span class="dot {{ b.status }}"></span>
+            <select name="status" onchange="this.form.submit()" aria-label="Status for {{ b.name }}">
+              {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if b.status == s }}>{{ s|capitalize }}</option>{% endfor %}
+            </select>{{ ai('chev-down', 14) }}</label>
+        </form>
+      </td>
+      <td class="end">
+        <div class="row-acts">
+          {% if b.status == 'pending' %}
+          <form method="post" action="{{ url_for('admin.booking_status', bid=b.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-success" name="status" value="confirmed">{{ ai('check', 14) }} Confirm</button>
+          </form>
+          {% endif %}
+          <a class="icon-btn wa" href="https://wa.me/{{ wa_number(b.phone) }}" target="_blank" rel="noopener" title="WhatsApp {{ b.name }}">{{ ai('wa', 17) }}</a>
+          <form method="post" action="{{ url_for('admin.booking_delete', bid=b.id) }}" data-confirm="Delete the booking from {{ b.name }}? This can't be undone.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="icon-btn danger" title="Delete booking" aria-label="Delete booking">{{ ai('trash', 17) }}</button>
+          </form>
+        </div>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">{{ ai('calendar', 30) }}<b>No {{ status ~ ' ' if status }}bookings</b><span>Requests made on the website's Reserve page appear here.</span></div>
+  {% endif %}
+</section>
+{% endblock %}

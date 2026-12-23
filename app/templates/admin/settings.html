@@ -1,0 +1,53 @@
+{% extends "admin/base.html" %}
+{% from "admin/_upload.html" import uploader %}
+{% from "admin/_icons.html" import ai %}
+{% block title %}Website details{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Website details</h1><p class="sub">Contact details and text shown across the public website.</p></div>
+  <div class="page-actions"><a class="btn btn-ghost" href="{{ url_for('public.index') }}" target="_blank" rel="noopener">{{ ai('external', 15) }} Preview website</a></div>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="settings" data-dirty-guard>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <section class="set-row">
+    <div class="set-d"><h2>Brand &amp; story</h2><p>The headline on the home page and the text in “Our story”.</p></div>
+    <div class="card fields">
+      <label class="fld"><span>Tagline</span><input name="tagline" value="{{ values.tagline }}" placeholder="Many cuisines. One happy table."><small class="hint">Shown as the big home page headline. Keep it to about 6 words.</small></label>
+      <label class="fld"><span>About text</span><textarea name="about" rows="5">{{ values.about }}</textarea></label>
+    </div>
+  </section>
+
+  <section class="set-row">
+    <div class="set-d"><h2>Location &amp; hours</h2><p>Shown in the footer, contact page and home page.</p></div>
+    <div class="card fields two">
+      <label class="fld"><span>Address</span><input name="address" value="{{ values.address }}"></label>
+      <label class="fld"><span>Opening hours</span><input name="hours" value="{{ values.hours }}" placeholder="Daily 10:00 AM – 10:00 PM"></label>
+      <label class="fld span2"><span>Google Maps link</span><input name="map_link" value="{{ values.map_link or values.map_embed }}" placeholder="https://maps.app.goo.gl/…"><small class="hint">In Google Maps: find your restaurant → <b>Share</b> → <b>Copy link</b>, then paste it here. The map on the website updates automatically.{% if values.map_embed %} <a href="{{ values.map_link or values.map_embed }}" target="_blank" rel="noopener">Check the location ↗</a>{% endif %}</small></label>
+    </div>
+  </section>
+
+  <section class="set-row">
+    <div class="set-d"><h2>Contact &amp; social</h2><p>How customers reach you. WhatsApp powers every “Order” button on the site.</p></div>
+    <div class="card fields two">
+      <label class="fld"><span>Phone</span><input name="phone" value="{{ values.phone }}"></label>
+      <label class="fld"><span>Email</span><input name="email" type="email" value="{{ values.email }}"></label>
+      <label class="fld"><span>WhatsApp number</span><input name="whatsapp" value="{{ values.whatsapp }}" placeholder="94771234567" inputmode="numeric"><small class="hint">Digits only, with country code (94…).</small></label>
+      <label class="fld"><span>Facebook page URL</span><input name="facebook" value="{{ values.facebook }}" placeholder="https://facebook.com/…"></label>
+    </div>
+  </section>
+
+  <section class="set-row">
+    <div class="set-d"><h2>Home page banner</h2><p>Optional background photo behind the headline (1920 × 1080 px). Leave empty for the animated gold design.</p></div>
+    <div class="card">
+      {{ uploader('hero_image', values.hero_image, 'Shown faintly behind the home page headline.', 'wide', 1920, 1080, 'remove_hero', 'Remove banner photo') }}
+    </div>
+  </section>
+
+  <div class="savebar">
+    <span class="savebar-t">{{ ai('info', 15) }} Changes appear on the website immediately.</span>
+    <button class="btn btn-primary">{{ ai('save', 16) }} Save changes</button>
+  </div>
+</form>
+{% endblock %}

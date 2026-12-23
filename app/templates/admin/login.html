@@ -1,0 +1,44 @@
+{% from "admin/_icons.html" import ai %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#111113">
+  <title>Sign in · Eliant Admin</title>
+  <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/favicon/favicon-32.png') }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('img/favicon/favicon-192.png') }}">
+  <link rel="apple-touch-icon" href="{{ asset('img/favicon/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+</head>
+<body class="auth">
+  <div class="auth-art" aria-hidden="true">
+    <div class="auth-glow"></div>
+    <img src="{{ asset('img/site/hero-burger.webp') }}" alt="" width="600" height="475">
+    <div class="auth-quote">
+      <span class="mark lg">E</span>
+      <b>Eliant Food Court</b>
+      <p>Manage your menu, offers and bookings, all in one place.</p>
+    </div>
+  </div>
+  <main class="auth-main">
+    <form method="post" class="auth-card">
+      <a class="side-brand dark" href="{{ url_for('public.index') }}"><span class="mark">E</span><span class="bt"><b>Eliant</b><small>Food Court · Admin</small></span></a>
+      <div>
+        <h1>Welcome back</h1>
+        <p class="sub">Sign in to manage your restaurant.</p>
+      </div>
+      {% for cat, m in get_flashed_messages(with_categories=true) %}
+      <div class="callout {{ 'danger' if cat == 'error' else 'info' }}"><span class="callout-ic">{{ ai('alert' if cat == 'error' else 'info', 16) }}</span><div><p>{{ m }}</p></div></div>
+      {% endfor %}
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="fld"><span>Username</span><input name="username" autocomplete="username" required autofocus></label>
+      <label class="fld"><span>Password</span><span class="pw"><input type="password" name="password" autocomplete="current-password" required><button type="button" class="pw-eye" aria-label="Show password">{{ ai('eye', 16) }}</button></span></label>
+      <button class="btn btn-primary btn-lg full">Sign in {{ ai('arrow', 16) }}</button>
+      <a class="link center" href="{{ url_for('public.index') }}">{{ ai('back', 14) }} Back to website</a>
+    </form>
+  </main>
+  <script src="{{ asset('js/admin.js') }}"></script>
+</body>
+</html>

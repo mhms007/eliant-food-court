@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Contact · Eliant Food Court{% endblock %}
+{% block content %}
+<section class="page-head"><img class="ph-deco" src="{{ asset('img/site/hero-nuggets.webp') }}" width="360" height="360" loading="lazy" decoding="async" alt=""><div class="wrap">
+  <span class="kicker anim">Contact</span><h1 class="anim" style="--i:1">We'd love to hear from you</h1>
+  <p class="anim" style="--i:2">Questions, feedback or special requests</p>
+</div></section>
+<section class="sec sec-light contact-sec"><div class="wrap two-col form-cols contact-cols">
+  <form method="post" class="form card-lg reveal">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <label>Your name *<input name="name" required maxlength="100" autocomplete="name" value="{{ form.get('name','') }}"></label>
+    <div class="row2">
+      <label>Phone<input name="phone" type="tel" maxlength="30" autocomplete="tel" value="{{ form.get('phone','') }}"></label>
+      <label>Email<input type="email" name="email" maxlength="150" autocomplete="email" value="{{ form.get('email','') }}"></label>
+    </div>
+    <label>Subject<input name="subject" maxlength="150" value="{{ form.get('subject','') }}"></label>
+    <label class="grow">Message *<textarea name="body" rows="5" required maxlength="3000">{{ form.get('body','') }}</textarea></label>
+    <small class="muted">Please include a phone number or email so we can reply.</small>
+    <button class="btn btn-gold btn-block" type="submit">Send message {{ icon('arrow') }}</button>
+  </form>
+  <div class="reveal contact-side" style="--d:.1s">
+    <ul class="info big">
+      <li>{{ icon('pin') }}<span><b>Address</b>{{ site.address }}</span></li>
+      <li>{{ icon('clock') }}<span><b>Opening hours</b>{{ site.hours }}</span></li>
+      <li>{{ icon('phone') }}<span><b>Phone</b>{{ site.phone }}</span></li>
+      {% if site.email %}<li>{{ icon('mail') }}<span><b>Email</b>{{ site.email }}</span></li>{% endif %}
+    </ul>
+    {% if site.whatsapp or site.facebook %}<p class="contact-btns">{% if site.whatsapp %}<a class="btn btn-dark" target="_blank" rel="noopener" href="https://wa.me/{{ digits(site.whatsapp) }}">{{ icon('wa') }} WhatsApp</a>{% endif %}
+       {% if site.facebook %}<a class="btn btn-line-dark" target="_blank" rel="noopener" href="{{ site.facebook }}">{{ icon('fb') }} Facebook</a>{% endif %}</p>{% endif %}
+    {% if site.map_embed %}<div class="map-card"><iframe src="{{ site.map_embed }}" loading="lazy" title="Map of Eliant Food Court" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>{% if site.map_link and 'embed' not in site.map_link %}<a class="map-go" target="_blank" rel="noopener" href="{{ site.map_link }}">{{ icon('pin') }} Get directions</a>{% endif %}</div>{% endif %}
+  </div>
+</div></section>
+{% endblock %}

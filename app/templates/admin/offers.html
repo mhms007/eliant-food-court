@@ -1,0 +1,52 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import ai %}
+{% block title %}Special offers{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Special offers</h1><p class="sub">Deals that appear on the website on the days you choose, e.g. “Burger Friday” every Friday or a one-off festival deal.</p></div>
+  <div class="page-actions"><a class="btn btn-primary" href="{{ url_for('admin.offer_new') }}">{{ ai('plus', 16) }} New offer</a></div>
+</div>
+
+{% if offers %}
+<div class="offer-grid">
+  {% for o in offers %}
+  {% if o.runs_on(today) %}{% set st, stl = 'live', 'Live today' %}
+  {% elif not o.is_active %}{% set st, stl = 'off', 'Switched off' %}
+  {% elif o.is_expired(today) %}{% set st, stl = 'ended', 'Ended' %}
+  {% else %}{% set st, stl = 'scheduled', 'Scheduled' %}{% endif %}
+  <article class="card offer-card {{ st }}">
+    <a class="oc-img" href="{{ url_for('admin.offer_edit', oid=o.id) }}">
+      {% if o.image %}<img src="{{ img_url(o.image, True) }}" alt="" width="320" height="320" loading="lazy">{% else %}<span class="ph">{{ ai('flame', 36) }}</span>{% endif %}
+      <span class="oc-status {{ st }}"><span class="dot"></span>{{ stl }}</span>
+    </a>
+    <div class="oc-b">
+      <h3><a href="{{ url_for('admin.offer_edit', oid=o.id) }}">{{ o.title }}</a></h3>
+      <p class="oc-sched">{{ ai('calendar', 14) }} {{ o.schedule_text }}</p>
+      {% if o.description %}<p class="oc-desc">{{ o.description }}</p>{% endif %}
+      <ul class="oc-items">
+        {% for i in o.items[:4] %}
+        <li><span>{{ i.name }}{% if i.label %} <small>{{ i.label }}</small>{% endif %}</span>
+          <span>{% if i.regular_price and i.regular_price > i.offer_price %}<s>{{ i.regular_price|money }}</s>{% endif %}<b>{{ i.offer_price|money }}</b></span></li>
+        {% endfor %}
+        {% if o.items|length > 4 %}<li class="more">+ {{ o.items|length - 4 }} more</li>{% endif %}
+      </ul>
+    </div>
+    <footer class="oc-f">
+      <form method="post" action="{{ url_for('admin.offer_toggle', oid=o.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="switch{{ ' on' if o.is_active }}" role="switch" aria-checked="{{ 'true' if o.is_active else 'false' }}" title="{{ 'Switch off' if o.is_active else 'Switch on' }}"><i></i><span>{{ 'On' if o.is_active else 'Off' }}</span></button>
+      </form>
+      <span class="spacer"></span>
+      <a class="btn btn-sm btn-ghost" href="{{ url_for('admin.offer_edit', oid=o.id) }}">{{ ai('edit', 14) }} Edit</a>
+      <form method="post" action="{{ url_for('admin.offer_delete', oid=o.id) }}" data-confirm="Delete the offer “{{ o.title }}”? This can't be undone.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="icon-btn danger" title="Delete offer" aria-label="Delete offer">{{ ai('trash', 17) }}</button>
+      </form>
+    </footer>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card"><div class="empty">{{ ai('flame', 30) }}<b>No offers yet</b><span>Create a deal and choose which days it runs. It shows on the website automatically.</span><a class="btn btn-sm btn-primary" href="{{ url_for('admin.offer_new') }}">{{ ai('plus', 14) }} Create your first offer</a></div></section>
+{% endif %}
+{% endblock %}

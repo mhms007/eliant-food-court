@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Reservations &amp; Catering · Eliant Food Court{% endblock %}
+{% block content %}
+<section class="page-head"><img class="ph-deco" src="{{ asset('img/site/platter.webp') }}" width="760" height="557" loading="lazy" decoding="async" alt=""><div class="wrap">
+  <span class="kicker anim">Reservations</span><h1 class="anim" style="--i:1">{{ 'Event catering' if kind == 'catering' else 'Book a table' }}</h1>
+  <p class="anim" style="--i:2">Send a request and we'll call to confirm.</p>
+</div></section>
+<section class="sec sec-light"><div class="wrap narrow">
+  <div class="seg reveal">
+    <a href="{{ url_for('public.reserve', kind='table') }}" class="{{ 'on' if kind != 'catering' }}">🍽️ Book a table</a>
+    <a href="{{ url_for('public.reserve', kind='catering') }}" class="{{ 'on' if kind == 'catering' }}">🎉 Event catering</a>
+  </div>
+  {% if sent %}
+  <div class="sent-box card-lg" id="sent-box">
+    <div class="sent-ic">✅</div>
+    <h2>Request saved · Ref #{{ sent.id }}</h2>
+    {% if site.whatsapp %}
+    {% set wa_link = 'https://wa.me/' ~ wa_number(site.whatsapp) ~ '?text=' ~ (sent.text|urlencode) %}
+    <p>Now send the details to us on WhatsApp so we can confirm faster.<br><small>WhatsApp is opening… if it doesn't, tap the button below and press <b>Send</b>.</small></p>
+    <a class="btn btn-wa btn-block" id="wa-send" href="{{ wa_link }}" target="_blank" rel="noopener">{{ icon('wa') }} Send details on WhatsApp</a>
+    <script>
+      (function () {
+        var once = "wa-sent-{{ sent.id }}";
+        if (sessionStorage.getItem(once)) return;   // don't reopen on refresh / back
+        sessionStorage.setItem(once, "1");
+        setTimeout(function () { window.location.href = {{ wa_link|tojson }}; }, 900);
+      })();
+    </script>
+    {% else %}
+    <p>We will call you on your phone number to confirm shortly.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+  <form method="post" class="form card-lg reveal">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="kind" value="{{ 'catering' if kind == 'catering' else 'table' }}">
+    <input type="text" name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="row2">
+      <label>Your name *<input name="name" required maxlength="100" autocomplete="name" value="{{ form.get('name','') }}"></label>
+      <label>Phone *<input name="phone" type="tel" required maxlength="30" autocomplete="tel" value="{{ form.get('phone','') }}"></label>
+    </div>
+    <label>Email<input type="email" name="email" maxlength="150" autocomplete="email" value="{{ form.get('email','') }}"></label>
+    <div class="row3">
+      <label>Date *<input type="date" name="event_date" required min="{{ today.isoformat() }}" value="{{ form.get('event_date','') }}"></label>
+      <label>Time<input type="time" name="event_time" value="{{ form.get('event_time','') }}"></label>
+      <label>Guests *<input type="number" name="guests" min="1" max="1000" required value="{{ form.get('guests','2') }}"></label>
+    </div>
+    <label>{{ 'Event details & menu wishes' if kind == 'catering' else 'Special requests' }}<textarea name="notes" rows="4" maxlength="2000">{{ form.get('notes','') }}</textarea></label>
+    <button class="btn btn-gold btn-block" type="submit">Send request {{ icon('arrow') }}</button>
+  </form>
+</div></section>
+{% endblock %}

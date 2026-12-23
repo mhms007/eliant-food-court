@@ -1,0 +1,40 @@
+{% extends "admin/base.html" %}
+{% from "admin/_icons.html" import ai %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+{% set unread = messages|rejectattr('is_read')|list|length %}
+<div class="page-head">
+  <div><h1>Messages</h1><p class="sub">{{ messages|length }} message{{ 's' if messages|length != 1 }}{% if unread %} · <b class="accent">{{ unread }} unread</b>{% endif %}</p></div>
+</div>
+
+{% if messages %}
+<div class="inbox">
+  {% for m in messages %}
+  <article class="card msg {{ '' if m.is_read else 'unread' }}" id="m{{ m.id }}">
+    <header class="msg-h">
+      <span class="avatar {{ '' if m.is_read else 'gold' }}">{{ m.name[:1]|upper }}</span>
+      <div class="msg-who">
+        <b>{{ m.name }}</b>{% if not m.is_read %}<span class="chip chip-amber">New</span>{% endif %}
+        <small>
+          {% if m.phone %}<a href="tel:{{ m.phone }}">{{ ai('phone', 13) }} {{ m.phone }}</a>{% endif %}
+          {% if m.email %}<a href="mailto:{{ m.email }}">{{ ai('mail', 13) }} {{ m.email }}</a>{% endif %}
+        </small>
+      </div>
+      <time title="UTC">{{ m.created_at.strftime('%d %b %Y · %H:%M') }}</time>
+    </header>
+    {% if m.subject %}<h3>{{ m.subject }}</h3>{% endif %}
+    <p class="pre">{{ m.body }}</p>
+    <footer class="msg-f">
+      {% if m.phone %}<a class="btn btn-sm btn-ghost" href="https://wa.me/{{ wa_number(m.phone) }}" target="_blank" rel="noopener">{{ ai('wa', 15) }} Reply on WhatsApp</a>{% endif %}
+      {% if m.email %}<a class="btn btn-sm btn-ghost" href="mailto:{{ m.email }}?subject={{ ('Re: ' ~ (m.subject or 'Your message to Eliant Food Court'))|urlencode }}">{{ ai('mail', 15) }} Reply by email</a>{% endif %}
+      <span class="spacer"></span>
+      <form method="post" action="{{ url_for('admin.message_toggle', mid=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-ghost">{{ ai('mark-read', 15) }} Mark {{ 'unread' if m.is_read else 'as read' }}</button></form>
+      <form method="post" action="{{ url_for('admin.message_delete', mid=m.id) }}" data-confirm="Delete this message from {{ m.name }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="icon-btn danger" title="Delete message" aria-label="Delete message">{{ ai('trash', 17) }}</button></form>
+    </footer>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<section class="card"><div class="empty">{{ ai('inbox', 30) }}<b>Your inbox is empty</b><span>Messages sent from the website's Contact page will appear here.</span></div></section>
+{% endif %}
+{% endblock %}

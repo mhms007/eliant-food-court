@@ -1,0 +1,51 @@
+{% from "_icons.html" import icon %}
+{% macro offer_card(o, live=True) %}
+{# best saving across the offer's items, for the "SAVE x%" seal #}
+{% set ns = namespace(pct=0) %}
+{% for i in o.items %}{% if i.regular_price and i.offer_price is not none and i.regular_price|float > i.offer_price|float %}
+  {% set p = ((1 - i.offer_price|float / i.regular_price|float) * 100)|round|int %}
+  {% if p > ns.pct %}{% set ns.pct = p %}{% endif %}
+{% endif %}{% endfor %}
+<article class="offer reveal{{ ' is-live' if live }}">
+  <div class="offer-media{{ ' cut' if not o.image and o.cover }}{{ ' ph' if not o.image and not o.cover }}">
+    {% if o.image %}
+    <img class="om-bg" src="{{ img_url(o.image, True) }}" alt="" aria-hidden="true" loading="lazy" decoding="async" width="540" height="540">
+    <img class="om-img" src="{{ img_url(o.image, True) }}"
+         srcset="{{ img_url(o.image, True) }} 540w, {{ img_url(o.image) }} 1080w"
+         sizes="(max-width:700px) 92vw, 460px" width="540" height="540" loading="lazy" decoding="async" alt="{{ o.title }}">
+    {% elif o.cover %}<img class="om-img" src="{{ img_url(o.cover) }}" width="420" height="420" loading="lazy" decoding="async" alt="{{ o.title }}">
+    {% else %}<span class="ph-e">🔥</span>{% endif %}
+    <span class="ribbon{{ '' if live else ' soft' }}">{% if live %}<i class="pulse"></i> On today{% else %}{{ icon('clock') }} Coming up{% endif %}</span>
+    {% if ns.pct >= 5 %}<span class="seal"><small>Save</small><b>{{ ns.pct }}<i>%</i></b></span>{% endif %}
+  </div>
+
+  <div class="offer-b">
+    <p class="sched">{{ icon('clock') }} {{ o.schedule_text }}</p>
+    <h3>{{ o.title }}</h3>
+    {% if o.description %}<p class="offer-desc">{{ o.description }}</p>{% endif %}
+
+    <ul class="offer-items">
+      {% for i in o.items %}
+      {% set saves = i.regular_price and i.offer_price is not none and i.regular_price|float > i.offer_price|float %}
+      <li>
+        <span class="oi-name">{{ i.name }}{% if i.label %}<em>{{ i.label }}</em>{% endif %}
+          {% if saves %}<small class="oi-save">You save {{ (i.regular_price|float - i.offer_price|float)|money }}</small>{% endif %}</span>
+        <span class="op">{% if saves %}<s>{{ i.regular_price|money }}</s>{% endif %}<b>{{ i.offer_price|money }}</b></span>
+      </li>
+      {% endfor %}
+    </ul>
+
+    {% if live %}
+    <div class="cd" aria-label="Time left today">
+      <span class="cd-l">Ends in</span>
+      <span class="cd-box"><b data-cd="h">--</b><small>hrs</small></span><i>:</i>
+      <span class="cd-box"><b data-cd="m">--</b><small>min</small></span><i>:</i>
+      <span class="cd-box"><b data-cd="s">--</b><small>sec</small></span>
+    </div>
+    {% endif %}
+
+    {% if site.whatsapp %}<a class="btn btn-gold btn-block offer-cta" target="_blank" rel="noopener" href="https://wa.me/{{ digits(site.whatsapp) }}?text={{ ('Hi! I would like to order the offer: ' ~ o.title)|urlencode }}">{{ icon('wa') }} {{ 'Order this offer' if live else 'Pre-order on WhatsApp' }}</a>
+    {% else %}<a class="btn btn-gold btn-block offer-cta" href="{{ url_for('public.contact') }}">Enquire now {{ icon('arrow') }}</a>{% endif %}
+  </div>
+</article>
+{% endmacro %}

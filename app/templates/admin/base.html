@@ -1,0 +1,117 @@
+{% from "admin/_icons.html" import ai %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#111113">
+  <title>{% block title %}Admin{% endblock %} · Eliant Admin</title>
+  <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/favicon/favicon-32.png') }}">
+  <link rel="icon" type="image/png" sizes="192x192" href="{{ asset('img/favicon/favicon-192.png') }}">
+  <link rel="apple-touch-icon" href="{{ asset('img/favicon/apple-touch-icon.png') }}">
+  <link rel="stylesheet" href="{{ asset('css/admin.css') }}">
+</head>
+<body class="app">
+{% set ep = request.endpoint or '' %}
+{% macro nav(endpoint_prefix, url, icon, label, badge=0, badge_id=None, exact=False) -%}
+  {% set on = (ep == endpoint_prefix) if exact else ep.startswith(endpoint_prefix) %}
+  <a href="{{ url }}" class="nv{{ ' on' if on }}"{% if on %} aria-current="page"{% endif %}>
+    {{ ai(icon) }}<span>{{ label }}</span>
+    {% if badge_id %}<i class="nv-badge" id="{{ badge_id }}" {{ '' if badge else 'hidden' }}>{{ badge }}</i>
+    {% elif badge %}<i class="nv-badge">{{ badge }}</i>{% endif %}
+  </a>
+{%- endmacro %}
+
+<aside class="side" id="side" aria-label="Admin navigation">
+  <a class="side-brand" href="{{ url_for('admin.dashboard') }}">
+    <span class="mark">E</span>
+    <span class="bt"><b>Eliant</b><small>Food Court · Admin</small></span>
+  </a>
+
+  <nav class="side-nav">
+    <p class="nv-group">Overview</p>
+    {{ nav('admin.dashboard', url_for('admin.dashboard'), 'home', 'Dashboard', exact=True) }}
+    {{ nav('admin.booking', url_for('admin.bookings'), 'calendar', 'Bookings', nav_pending, 'nav-pending') }}
+    {{ nav('admin.message', url_for('admin.messages'), 'mail', 'Messages', nav_unread) }}
+
+    <p class="nv-group">Menu</p>
+    {{ nav('admin.item', url_for('admin.items'), 'dish', 'Dishes') }}
+    {{ nav('admin.prices', url_for('admin.prices'), 'price', 'Price list', exact=True) }}
+    {{ nav('admin.categor', url_for('admin.categories'), 'folder', 'Categories') }}
+    {{ nav('admin.offer', url_for('admin.offers'), 'flame', 'Special offers') }}
+
+    <p class="nv-group">Settings</p>
+    {{ nav('admin.settings', url_for('admin.settings'), 'globe', 'Website details', exact=True) }}
+    {{ nav('admin.password', url_for('admin.password'), 'lock', 'Password', exact=True) }}
+  </nav>
+
+  <div class="side-foot">
+    <a class="side-site" href="{{ url_for('public.index') }}" target="_blank" rel="noopener">{{ ai('external', 16) }} View live website</a>
+    <div class="me">
+      <span class="avatar">{{ (session.admin_name or 'A')[:1]|upper }}</span>
+      <span class="me-t"><b>{{ session.admin_name }}</b><small>Administrator</small></span>
+      <form method="post" action="{{ url_for('admin.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="icon-btn" title="Sign out" aria-label="Sign out">{{ ai('logout') }}</button>
+      </form>
+    </div>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+
+<div class="shell">
+  <header class="topbar">
+    <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open navigation" aria-expanded="false">{{ ai('menu', 20) }}</button>
+    <form class="tb-search" method="get" action="{{ url_for('admin.items') }}" role="search">
+      {{ ai('search', 17) }}
+      <input name="q" placeholder="Search dishes…" aria-label="Search dishes" autocomplete="off" id="global-search">
+      <kbd>/</kbd>
+    </form>
+    <div class="tb-right">
+      <details class="dd">
+        <summary class="btn btn-primary btn-sm">{{ ai('plus', 16) }}<span class="hide-sm">Create</span></summary>
+        <div class="dd-menu">
+          <a href="{{ url_for('admin.item_new') }}">{{ ai('dish') }}<span><b>New dish</b><small>Add an item to the menu</small></span></a>
+          <a href="{{ url_for('admin.offer_new') }}">{{ ai('flame') }}<span><b>New offer</b><small>Schedule a special deal</small></span></a>
+          <a href="{{ url_for('admin.categories') }}#add">{{ ai('folder') }}<span><b>New category</b><small>Group dishes together</small></span></a>
+        </div>
+      </details>
+      <a class="icon-btn bell" href="{{ url_for('admin.bookings', status='pending') }}" title="Pending bookings" aria-label="Pending bookings">
+        {{ ai('bell', 19) }}{% if nav_pending %}<i class="dot-badge">{{ nav_pending }}</i>{% endif %}
+      </a>
+      <a class="icon-btn hide-sm" href="{{ url_for('public.index') }}" target="_blank" rel="noopener" title="View website" aria-label="View website">{{ ai('external', 18) }}</a>
+    </div>
+  </header>
+
+  <main class="main"{% if session.admin_id %} data-poll="{{ url_for('admin.bookings_poll') }}" data-last-booking="{{ nav_last_booking or 0 }}" data-bookings-url="{{ url_for('admin.bookings') }}" data-page="{{ request.endpoint }}"{% endif %}>
+    {% block content %}{% endblock %}
+  </main>
+</div>
+
+<div class="toasts" aria-live="polite">
+  {% for cat, m in get_flashed_messages(with_categories=true) %}
+  <div class="toast {{ cat }}" role="status">
+    <span class="t-ic">{{ ai('check' if cat == 'success' else ('alert' if cat == 'error' else 'info'), 16) }}</span>
+    <span class="t-msg">{{ m }}</span>
+    <button class="t-x" aria-label="Dismiss">{{ ai('x', 14) }}</button>
+  </div>
+  {% endfor %}
+</div>
+
+<dialog class="modal" id="confirm-modal">
+  <form method="dialog">
+    <span class="modal-ic">{{ ai('trash', 22) }}</span>
+    <h3 id="confirm-title">Are you sure?</h3>
+    <p id="confirm-text"></p>
+    <div class="modal-acts">
+      <button class="btn btn-ghost" value="cancel">Cancel</button>
+      <button class="btn btn-danger" value="ok" id="confirm-ok">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="{{ asset('js/admin.js') }}"></script>
+</body>
+</html>
